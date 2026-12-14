@@ -1,0 +1,31 @@
+# Sample downstream services for local demos. Not for production.
+spring:
+  application:
+    name: commerce-demo
+  threads:
+    virtual:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/agent-fabric}
+
+server:
+  port: ${SERVER_PORT:8081}
+  error:
+    include-message: never
+
+demo:
+  tenant-claim: ${DEMO_TENANT_CLAIM:tenant_id}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+

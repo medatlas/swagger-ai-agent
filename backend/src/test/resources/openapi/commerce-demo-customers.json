@@ -1,0 +1,229 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Customer Service",
+        "description": "Look up customers of the caller's tenant and their order history.",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "http://localhost:8081",
+            "description": "Generated server url"
+        }
+    ],
+    "security": [
+        {
+            "bearerAuth": []
+        }
+    ],
+    "tags": [
+        {
+            "name": "customers",
+            "description": "Customer master data"
+        }
+    ],
+    "paths": {
+        "/customers": {
+            "get": {
+                "tags": [
+                    "customers"
+                ],
+                "summary": "Search customers",
+                "description": "Finds customers by part of their name, email address or city. Returns all customers when no query is given.",
+                "operationId": "searchCustomers",
+                "parameters": [
+                    {
+                        "name": "query",
+                        "in": "query",
+                        "description": "Text to match against name, email or city",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Customer"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/customers/{customerId}": {
+            "get": {
+                "tags": [
+                    "customers"
+                ],
+                "summary": "Get customer profile",
+                "description": "Returns one customer's profile, including loyalty tier and city.",
+                "operationId": "getCustomer",
+                "parameters": [
+                    {
+                        "name": "customerId",
+                        "in": "path",
+                        "description": "Customer identifier, for example C-1001",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^C-[0-9]{4}$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Customer"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/customers/{customerId}/orders": {
+            "get": {
+                "tags": [
+                    "customers"
+                ],
+                "summary": "List a customer's orders",
+                "description": "Returns the customer's orders, newest first, with status and totals.",
+                "operationId": "getCustomerOrders",
+                "parameters": [
+                    {
+                        "name": "customerId",
+                        "in": "path",
+                        "description": "Customer identifier, for example C-1001",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^C-[0-9]{4}$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Order"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "Customer": {
+                "type": "object",
+                "properties": {
+                    "customerId": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "city": {
+                        "type": "string"
+                    },
+                    "tier": {
+                        "type": "string",
+                        "enum": [
+                            "STANDARD",
+                            "GOLD",
+                            "PLATINUM"
+                        ]
+                    },
+                    "dateOfBirth": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                }
+            },
+            "Order": {
+                "type": "object",
+                "properties": {
+                    "orderId": {
+                        "type": "string"
+                    },
+                    "customerId": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "PLACED",
+                            "PACKED",
+                            "SHIPPED",
+                            "DELIVERED",
+                            "CANCELLED"
+                        ]
+                    },
+                    "placedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "total": {
+                        "type": "number"
+                    },
+                    "currency": {
+                        "type": "string"
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OrderLine"
+                        }
+                    }
+                }
+            },
+            "OrderLine": {
+                "type": "object",
+                "properties": {
+                    "sku": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "unitPrice": {
+                        "type": "number"
+                    }
+                }
+            }
+        },
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
+            }
+        }
+    }
+}

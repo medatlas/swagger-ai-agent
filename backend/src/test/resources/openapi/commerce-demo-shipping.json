@@ -1,0 +1,144 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Shipping Service",
+        "description": "Shipment tracking for orders.",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "http://localhost:8081",
+            "description": "Generated server url"
+        }
+    ],
+    "security": [
+        {
+            "bearerAuth": []
+        }
+    ],
+    "tags": [
+        {
+            "name": "shipments",
+            "description": "Shipment tracking"
+        }
+    ],
+    "paths": {
+        "/shipments": {
+            "get": {
+                "tags": [
+                    "shipments"
+                ],
+                "summary": "Find shipments for an order",
+                "description": "Returns the shipments created for an order, with carrier, tracking status, last known location and estimated delivery date.",
+                "operationId": "findShipmentsByOrder",
+                "parameters": [
+                    {
+                        "name": "orderId",
+                        "in": "query",
+                        "description": "Order identifier, for example O-5001",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^O-[0-9]{4}$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Shipment"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/shipments/{shipmentId}": {
+            "get": {
+                "tags": [
+                    "shipments"
+                ],
+                "summary": "Get shipment status",
+                "description": "Returns the tracking status, last known location and estimated delivery of a shipment.",
+                "operationId": "getShipmentStatus",
+                "parameters": [
+                    {
+                        "name": "shipmentId",
+                        "in": "path",
+                        "description": "Shipment identifier, for example S-9001",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^S-[0-9]{4}$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Shipment"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "Shipment": {
+                "type": "object",
+                "properties": {
+                    "shipmentId": {
+                        "type": "string"
+                    },
+                    "orderId": {
+                        "type": "string"
+                    },
+                    "carrier": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "LABEL_CREATED",
+                            "IN_TRANSIT",
+                            "OUT_FOR_DELIVERY",
+                            "DELIVERED",
+                            "EXCEPTION"
+                        ]
+                    },
+                    "lastLocation": {
+                        "type": "string"
+                    },
+                    "estimatedDelivery": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            }
+        },
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
+            }
+        }
+    }
+}

@@ -1,0 +1,105 @@
+spring:
+  application:
+    name: swagger-ai-agent
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/agent_fabric}
+    username: ${DB_USERNAME:agent}
+    password: ${DB_PASSWORD:agent}
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/agent-fabric}
+  ai:
+    model:
+      chat: ${AGENT_CHAT_PROVIDER:openai}
+      embedding: ${AGENT_EMBEDDING_PROVIDER:none}
+      image: none
+      audio:
+        speech: none
+        transcription: none
+      moderation: none
+    openai:
+      api-key: ${OPENAI_API_KEY:not-configured}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+      chat:
+        model: ${AGENT_CHAT_MODEL:gpt-4o-mini}
+      embedding:
+        model: ${AGENT_EMBEDDING_MODEL:text-embedding-3-small}
+    vectorstore:
+      type: ${AGENT_VECTORSTORE_TYPE:none}
+      qdrant:
+        host: ${QDRANT_HOST:localhost}
+        port: ${QDRANT_PORT:6334}
+        api-key: ${QDRANT_API_KEY:}
+        use-tls: ${QDRANT_USE_TLS:false}
+        collection-name: ${QDRANT_COLLECTION:capabilities}
+        initialize-schema: true
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:ecs}
+  level:
+    audit: INFO
+
+springdoc:
+  swagger-ui:
+    enabled: ${SPRINGDOC_SWAGGER_UI_ENABLED:true}
+
+agent:
+  security:
+    tenant-claim: ${AGENT_TENANT_CLAIM:tenant_id}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  index:
+    provider: ${AGENT_INDEX_PROVIDER:memory}
+    sync-interval: ${AGENT_INDEX_SYNC_INTERVAL:5s}
+    embedding-model-id: ${AGENT_EMBEDDING_MODEL:text-embedding-3-small}
+  ingestion:
+    scheduler-enabled: ${AGENT_INGESTION_SCHEDULER_ENABLED:true}
+    schedule: ${AGENT_INGESTION_SCHEDULE:0 */15 * * * *}
+  execution:
+    allowed-hosts: ${AGENT_EXECUTION_ALLOWED_HOSTS:}
+    read-timeout: ${AGENT_EXECUTION_READ_TIMEOUT:10s}
+    max-response-size: ${AGENT_EXECUTION_MAX_RESPONSE_SIZE:512KB}
+  governance:
+    max-executable-risk: ${AGENT_GOVERNANCE_MAX_EXECUTABLE_RISK:READ_ONLY}
+    user-calls-per-minute: ${AGENT_GOVERNANCE_USER_CALLS_PER_MINUTE:60}
+    service-calls-per-minute: ${AGENT_GOVERNANCE_SERVICE_CALLS_PER_MINUTE:600}
+  orchestration:
+    max-steps: ${AGENT_ORCHESTRATION_MAX_STEPS:6}
+    max-tool-calls: ${AGENT_ORCHESTRATION_MAX_TOOL_CALLS:8}
+    timeout: ${AGENT_ORCHESTRATION_TIMEOUT:60s}
+    max-tokens: ${AGENT_ORCHESTRATION_MAX_TOKENS:40000}
+    domain-instructions:
+      customer-management: >-
+        Customers are identified by customerId. Searching by name can return several matches; if more than one
+        customer matches, ask which one is meant (show distinguishing details such as city) before continuing.
+      order-management: >-
+        Orders belong to exactly one customer. "Latest order" means the order with the most recent placedAt
+        timestamp. Cancellation eligibility can be checked, but cancellations cannot be performed here.
+      shipping: >-
+        Shipments are looked up by orderId. Report the carrier, status and estimated delivery date when available.

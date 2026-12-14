@@ -1,0 +1,26 @@
+# Registers the three sample services (sample-services/commerce-demo) at startup. Local/demo use only.
+agent:
+  demo:
+    services:
+      - id: customer-service
+        display-name: Customer Service
+        base-url: ${DEMO_SERVICE_BASE_URL:http://localhost:8081}
+        spec-path: /v3/api-docs/customers
+        domain: customer-management
+        credential-mode: RELAY_USER_TOKEN
+      - id: order-service
+        display-name: Order Service
+        base-url: ${DEMO_SERVICE_BASE_URL:http://localhost:8081}
+        spec-path: /v3/api-docs/orders
+        domain: order-management
+        credential-mode: RELAY_USER_TOKEN
+      - id: shipping-service
+        display-name: Shipping Service
+        base-url: ${DEMO_SERVICE_BASE_URL:http://localhost:8081}
+        spec-path: /v3/api-docs/shipping
+        domain: shipping
+        credential-mode: RELAY_USER_TOKEN
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:}

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Sourced by the nginx entrypoint before templates are rendered (*.envsh files are sourced, not executed).
+# Derives the Content-Security-Policy origins from the runtime configuration.
+set -eu
+
+: "${API_BASE_URL:=/api}"
+: "${OIDC_AUTHORITY:?OIDC_AUTHORITY must be set}"
+: "${OIDC_CLIENT_ID:=agent-web}"
+
+origin_of() {
+  case "$1" in
+    http://*|https://*) printf '%s' "$1" | sed -E 's#^(https?://[^/]+).*#\1#' ;;
+    *) printf '' ;;  # relative URL: same origin
+  esac
+}
+
+API_ORIGIN="$(origin_of "$API_BASE_URL")"
+OIDC_ORIGIN="$(origin_of "$OIDC_AUTHORITY")"
+export CSP_CONNECT_SRC="'self' ${API_ORIGIN} ${OIDC_ORIGIN}"
+export CSP_FRAME_SRC="'self' ${OIDC_ORIGIN}"
+export API_BASE_URL OIDC_AUTHORITY OIDC_CLIENT_ID

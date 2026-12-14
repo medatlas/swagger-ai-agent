@@ -1,0 +1,102 @@
+# Local development stack. NOT for shared environments (dev credentials, Keycloak start-dev).
+#
+#   docker compose up -d                                       # PostgreSQL + Keycloak
+#   docker compose --profile vector up -d                      # + Qdrant
+#   docker compose --profile vector --profile apps up -d --build   # + backend, web, sample services
+#
+# Tokens are issued for the browser-facing URL http://localhost:8180. Containers validate that issuer but fetch
+# signing keys from Keycloak's internal address (…_JWK_SET_URI), so no host networking tricks are needed.
+name: swagger-ai-agent
+
+x-oidc: &oidc
+  OIDC_ISSUER_URI: http://localhost:8180/realms/agent-fabric
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/agent-fabric/protocol/openid-connect/certs
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: agent_fabric
+      POSTGRES_USER: agent
+      POSTGRES_PASSWORD: agent
+    ports: ["5432:5432"]
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agent -d agent_fabric"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports: ["8180:8080"]
+    volumes:
+      - ./keycloak/agent-fabric-realm.json:/opt/keycloak/data/import/agent-fabric-realm.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+
+  qdrant:
+    profiles: [vector]
+    image: qdrant/qdrant:v1.12.4
+    ports: ["6333:6333", "6334:6334"]
+    volumes: [qdrant-data:/qdrant/storage]
+
+  commerce-demo:
+    profiles: [apps]
+    build: ../sample-services/commerce-demo
+    image: commerce-demo:local
+    environment:
+      <<: *oidc
+    ports: ["8081:8081"]
+    depends_on:
+      keycloak: { condition: service_healthy }
+
+  backend:
+    profiles: [apps]
+    build: ../backend
+    image: swagger-ai-agent-backend:local
+    environment:
+      <<: *oidc
+      SPRING_PROFILES_ACTIVE: demo
+      DB_URL: jdbc:postgresql://postgres:5432/agent_fabric
+      DB_USERNAME: agent
+      DB_PASSWORD: agent
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
+      DEMO_SERVICE_BASE_URL: http://commerce-demo:8081
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      AGENT_CHAT_MODEL: ${AGENT_CHAT_MODEL:-gpt-4o-mini}
+      AGENT_INDEX_PROVIDER: ${AGENT_INDEX_PROVIDER:-memory}
+      AGENT_EMBEDDING_PROVIDER: ${AGENT_EMBEDDING_PROVIDER:-none}
+      AGENT_VECTORSTORE_TYPE: ${AGENT_VECTORSTORE_TYPE:-none}
+      QDRANT_HOST: qdrant
+      LOG_FORMAT: ecs
+    ports: ["8080:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      commerce-demo: { condition: service_started }
+
+  web:
+    profiles: [apps]
+    build: ../frontend
+    image: swagger-ai-agent-web:local
+    environment:
+      API_BASE_URL: http://localhost:8080/api
+      OIDC_AUTHORITY: http://localhost:8180/realms/agent-fabric
+      OIDC_CLIENT_ID: agent-web
+    ports: ["3000:8080"]
+    depends_on: [backend]
+
+volumes:
+  postgres-data:
+  qdrant-data:
