@@ -1,3 +1,3 @@
 # Auto detect text files and perform LF normalization
-*.Java linguist-vendored
-*.TypeScript linguist-vendored
+*.java linguist-vendored
+*.ts linguist-vendored
